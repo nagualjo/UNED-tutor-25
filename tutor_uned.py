@@ -5,10 +5,11 @@ from datetime import datetime
 from pypdf import PdfReader
 from openai import OpenAI
 
-# 1. Cliente conectado a los servidores de NVIDIA NIM
+# 1. Cliente conectado a NVIDIA NIM (con timeout amplio para conexiones lentas)
 client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
-    api_key="nvapi"
+    api_key="YOUR API HERE",
+    timeout=90.0
 )
 
 MODELO_NVIDIA = "nvidia/nemotron-3.5-super-vl-120b-a12b"
@@ -34,10 +35,11 @@ def leer_pdfs(carpeta="apuntes"):
     return texto_total
 
 def limpiar_json(texto_respuesta):
-    # Limpia etiquetas <think> o bloques ```json si el modelo los incluye
     texto_limpio = re.sub(r"<think>.*?</think>", "", texto_respuesta, flags=re.DOTALL).strip()
-    if "```" in texto_limpio:
-        texto_limpio = re.sub(r"```(?:json)?", "", texto_limpio).replace("```", "").strip()
+    inicio = texto_limpio.find("[")
+    fin = texto_limpio.rfind("]")
+    if inicio != -1 and fin != -1:
+        texto_limpio = texto_limpio[inicio:fin+1]
     return json.loads(texto_limpio)
 
 def generar_test(contenido_estudio, tema="Matrices y Determinantes"):
@@ -45,35 +47,37 @@ def generar_test(contenido_estudio, tema="Matrices y Determinantes"):
     Eres un profesor examinador de la Prueba de Acceso +25 de la UNED (España).
     Basándote en los siguientes apuntes, genera exactamente 5 preguntas tipo test
     sobre '{tema}' con 4 opciones (A, B, C, D), donde solo una sea correcta.
+    Usa texto plano legible (evita barras invertidas de LaTeX para no romper el JSON) y sé conciso en las explicaciones (máximo 2 frases).
     
-    Devuelve EXCLUSIVAMENTE un array JSON válido (sin texto antes ni después) con esta estructura:
+    Devuelve EXCLUSIVAMENTE un array JSON válido con esta estructura:
     [
       {{
         "pregunta": "Texto de la pregunta",
         "opciones": ["A) ...", "B) ...", "C) ...", "D) ..."],
         "correcta": "A",
-        "explicacion": "Explicación paso a paso clara de por qué es correcta"
+        "explicacion": "Explicación breve y clara."
       }}
     ]
     
     APUNTES:
-    {contenido_estudio[:15000]}
+    {contenido_estudio[:12000]}
     """
     
-    print(f"Conectando con NVIDIA NIM ({MODELO_NVIDIA})...")
+    print(f"Conectando directamente con {MODELO_NVIDIA}...")
     respuesta = client.chat.completions.create(
         model=MODELO_NVIDIA,
         messages=[
-            {"role": "system", "content": "Responde únicamente con JSON puro válido."},
+            {"role": "system", "content": "Responde únicamente con JSON válido sin bloques de código ni LaTeX."},
             {"role": "user", "content": prompt}
         ],
-        temperature=0.3,
-        max_tokens=2500
+        temperature=0.2,
+        max_tokens=8192
     )
-    return limpiar_json(respuesta.choices[0].message.content)
+    contenido = respuesta.choices[0].message.content
+    return limpiar_json(contenido)
 
 def ejecutar_examen():
-    print("=== TUTOR DE ACCESO UNED +25 (v1.2 - NVIDIA Nemotron 3.5) ===\n")
+    print("=== TUTOR DE ACCESO UNED +25 (v1.5 - NVIDIA Nemotron 3.5) ===\n")
     texto = leer_pdfs()
     if not texto:
         return
@@ -110,4 +114,3 @@ def ejecutar_examen():
 
 if __name__ == "__main__":
     ejecutar_examen()
- 
