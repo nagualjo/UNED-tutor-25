@@ -94,7 +94,7 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 Un simulador de exámenes impulsado por inteligencia artificial y asistente de estudio personalizado, desarrollado en Python para preparar la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** en España (rama de Ingeniería y Ciencias: Matemáticas, Física, Lengua Castellana e Inglés).
 
-Este proyecto procesa guías de estudio y boletines de problemas oficiales en formato PDF, genera exámenes tipo test de forma dinámica siguiendo las normas reales de calificación de la UNED, ofrece explicaciones paso a paso y registra los fallos para su repaso espaciado.
+Este proyecto procesa guías de estudio , libros y examenes de problemas oficiales en formato PDF, genera exámenes tipo test de forma dinámica siguiendo las normas reales de calificación de la UNED, ofrece explicaciones paso a paso y registra los fallos para su repaso espaciado.
 
 ---
 
