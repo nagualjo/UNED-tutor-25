@@ -69,7 +69,7 @@ If you want to run this virtual tutor on your own computer, follow these simple 
 
 ---
 
-## 🗺️ Roadmap
+##  Roadmap
 
 - [x] **v1.0 – v1.5:** CLI exam simulator, PDF parser, UNED penalty calculator, and automated mistake logger.
 - [ ] **v2.0:** Interactive visual UI (Streamlit / Desktop GUI) with topic selector, larger typography, and visual progress charts.
@@ -119,7 +119,7 @@ El desarrollo de esta herramienta implicó resolver problemas reales de conexió
 
 ---
 
-## 📦 Instalación y Guía Paso a Paso
+##  Instalación y Guía Paso a Paso
 
 Si quieres poner en marcha este tutor virtual en tu propio ordenador, sigue estos sencillos pasos para preparar las carpetas, instalar las librerías y cargar tus libros:
 
@@ -160,7 +160,7 @@ Si quieres poner en marcha este tutor virtual en tu propio ordenador, sigue esto
 
 ---
 
-## 🗺️ Hoja de Ruta (Roadmap)
+##  Hoja de Ruta (Roadmap)
 
 - [x] **v1.0 – v1.5:** Simulador de exámenes por consola (CLI), lector de PDF, calculadora de penalización UNED y registro automático de fallos.
 - [ ] **v2.0:** Interfaz visual e interactiva (Streamlit / GUI de escritorio) con selector de temas, tipografía ampliada y gráficos de evolución de notas.
