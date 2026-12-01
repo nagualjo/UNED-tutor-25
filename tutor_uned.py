@@ -1,13 +1,17 @@
 import os
+import re
 import json
 from datetime import datetime
 from pypdf import PdfReader
-from google import genai
-from google.genai import types
+from openai import OpenAI
 
-# 1. Pega aquí tu API Key gratuita de Google AI Studio (dentro de las comillas)
-API_KEY = "YOUR-API-HERE"
-client = genai.Client(api_key=API_KEY)
+# 1. Cliente conectado a los servidores de NVIDIA NIM
+client = OpenAI(
+    base_url="https://integrate.api.nvidia.com/v1",
+    api_key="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"
+)
+
+MODELO_NVIDIA = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 def leer_pdfs(carpeta="apuntes"):
     texto_total = ""
@@ -26,8 +30,15 @@ def leer_pdfs(carpeta="apuntes"):
         lector = PdfReader(ruta)
         print(f"Leyendo: {archivo} ({len(lector.pages)} páginas)...")
         for pagina in lector.pages[:15]:
-            texto_total += pagina.extract_text() + "\n"
+            texto_total += (pagina.extract_text() or "") + "\n"
     return texto_total
+
+def limpiar_json(texto_respuesta):
+    # Limpia etiquetas <think> o bloques ```json si el modelo los incluye
+    texto_limpio = re.sub(r"<think>.*?</think>", "", texto_respuesta, flags=re.DOTALL).strip()
+    if "```" in texto_limpio:
+        texto_limpio = re.sub(r"```(?:json)?", "", texto_limpio).replace("```", "").strip()
+    return json.loads(texto_limpio)
 
 def generar_test(contenido_estudio, tema="Matrices y Determinantes"):
     prompt = f"""
@@ -35,7 +46,7 @@ def generar_test(contenido_estudio, tema="Matrices y Determinantes"):
     Basándote en los siguientes apuntes, genera exactamente 5 preguntas tipo test
     sobre '{tema}' con 4 opciones (A, B, C, D), donde solo una sea correcta.
     
-    Devuelve la respuesta EXCLUSIVAMENTE en formato JSON válido con esta estructura:
+    Devuelve EXCLUSIVAMENTE un array JSON válido (sin texto antes ni después) con esta estructura:
     [
       {{
         "pregunta": "Texto de la pregunta",
@@ -49,25 +60,20 @@ def generar_test(contenido_estudio, tema="Matrices y Determinantes"):
     {contenido_estudio[:15000]}
     """
     
-    modelos = ["gemini-4-hydrogen", "gemini-3.8-flash"]
-    for modelo in modelos:
-        try:
-            print(f"Conectando con {modelo}...")
-            respuesta = client.models.generate_content(
-                model=modelo,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.3
-                )
-            )
-            return json.loads(respuesta.text)
-        except Exception as e:
-            print(f"⚠️ {modelo} ocupado temporalmente, probando respaldo...")
-    raise RuntimeError("Todos los servidores están ocupados ahora mismo. Inténtalo en 1 minuto.")
+    print(f"Conectando con NVIDIA NIM ({MODELO_NVIDIA})...")
+    respuesta = client.chat.completions.create(
+        model=MODELO_NVIDIA,
+        messages=[
+            {"role": "system", "content": "Responde únicamente con JSON puro válido."},
+            {"role": "user", "content": prompt}
+        ],
+        temperature=0.3,
+        max_tokens=2500
+    )
+    return limpiar_json(respuesta.choices[0].message.content)
 
 def ejecutar_examen():
-    print("=== TUTOR DE ACCESO UNED +25 (v1.1) ===\n")
+    print("=== TUTOR DE ACCESO UNED +25 (v1.2 - NVIDIA Nemotron 3.5) ===\n")
     texto = leer_pdfs()
     if not texto:
         return
@@ -104,5 +110,4 @@ def ejecutar_examen():
 
 if __name__ == "__main__":
     ejecutar_examen()
- 
  
