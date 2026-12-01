@@ -28,29 +28,44 @@ Building this tool involved solving real-world API and data-parsing challenges a
 
 ---
 
-##  Installation & Usage
+## Installation & Step-by-Step Guide
 
-1. **Clone the repository:**
+If you want to run this virtual tutor on your own computer, follow these simple steps to set up the folders, libraries, and your study materials:
+
+1. **Download or clone the project:**
    ```bash
    git clone https://github.com
    cd uned-tutor-25
    ```
 
-2. **Install dependencies:**
+2. **Install the required Python libraries:**
+   Open your terminal (or VS Code terminal) inside the project folder and run:
    ```bash
    pip install openai pypdf
    ```
+   *(You can also install them using `pip install -r requirements.txt`).*
 
-3. **Add your study materials:**
-   Create a folder named `apuntes` in the root directory and place your `.pdf` study guides inside.
+3. **Create the `/apuntes` folder and add your PDF books:**
+   Inside the main project directory, create a folder named **`apuntes`** and place all the `.pdf` study guides, textbooks, or past exams you want to study inside it. Your folder structure should look like this:
+   ```text
+   uned-tutor-25/
+   ├── apuntes/
+   │   ├── matematicas_curso_cero.pdf
+   │   └── fisica_temario.pdf
+   ├── tutor_uned.py
+   └── README.md
+   ```
 
-4. **Configure your API Key:**
-   Open `tutor_uned.py` and insert your free [NVIDIA NIM API Key](https://nvidia.com) in the `api_key` field.
+4. **Add your free NVIDIA NIM API Key:**
+   - Get a free API key at [://nvidia.com](https://://nvidia.com/).
+   - Open `tutor_uned.py` and paste your key inside the `api_key="..."` field.
 
-5. **Run the tutor:**
+5. **Run the tutor and start practicing:**
    ```bash
    python tutor_uned.py
    ```
+   - The script will automatically read your PDFs, ask you which topic you want to practice (e.g., *Matrices*), generate 5 multiple-choice questions, grade your answers with the official UNED penalty formula, and save your mistakes in `historial_fallos.txt` for later review.
+
 
 ---
 
@@ -102,29 +117,44 @@ El desarrollo de esta herramienta implicó resolver problemas reales de conexió
 
 ---
 
-##  Instalación y Uso
+## 📦 Instalación y Guía Paso a Paso
 
-1. **Clonar el repositorio:**
+Si quieres poner en marcha este tutor virtual en tu propio ordenador, sigue estos sencillos pasos para preparar las carpetas, instalar las librerías y cargar tus libros:
+
+1. **Descarga o clona el proyecto:**
    ```bash
    git clone https://github.com
    cd uned-tutor-25
    ```
 
-2. **Instalar dependencias:**
+2. **Instala las librerías necesarias de Python:**
+   Abre la terminal (o la terminal integrada de VS Code) dentro de la carpeta del proyecto y ejecuta:
    ```bash
    pip install openai pypdf
    ```
+   *(También puedes instalarlas directamente con `pip install -r requirements.txt`).*
 
-3. **Añadir tus materiales de estudio:**
-   Crea una carpeta llamada `apuntes` en el directorio raíz del proyecto y coloca dentro tus temarios en formato `.pdf`.
+3. **Crea la carpeta `/apuntes` y añade los PDF de tus libros:**
+   Dentro de la carpeta principal del proyecto, crea una subcarpeta llamada exactamente **`apuntes`** y mete ahí todos los archivos `.pdf` de tus libros, Cursos Cero o exámenes anteriores que quieras estudiar. La estructura debe quedar así:
+   ```text
+   uned-tutor-25/
+   ├── apuntes/
+   │   ├── matematicas_curso_cero.pdf
+   │   └── fisica_temario.pdf
+   ├── tutor_uned.py
+   └── README.md
+   ```
 
-4. **Configurar tu clave API:**
-   Abre el archivo `tutor_uned.py` e inserta tu clave gratuita de [NVIDIA NIM](https://nvidia.com) en el campo `api_key`.
+4. **Configura tu clave API gratuita de NVIDIA NIM:**
+   - Consigue tu clave gratuita en [://nvidia.com](https://://nvidia.com/).
+   - Abre el archivo `tutor_uned.py` y pega tu clave dentro de las comillas en el campo `api_key="..."`.
 
-5. **Ejecutar el tutor:**
+5. **Ejecuta el tutor y empieza a practicar:**
    ```bash
    python tutor_uned.py
    ```
+   - El programa leerá automáticamente tus PDF, te preguntará qué tema quieres practicar hoy (por ejemplo, *Matrices*), generará un examen de 5 preguntas tipo test, calculará tu nota aplicando la penalización oficial de la UNED y guardará tus fallos explicados en `historial_fallos.txt` para que los repases el viernes.
+
 
 ---
 
