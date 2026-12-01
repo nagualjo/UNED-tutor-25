@@ -66,3 +66,76 @@ Building this tool involved solving real-world API and data-parsing challenges a
 ##  License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+
+---
+
+
+# 🎓 Tutor de Estudio con IA para Acceso UNED +25 (`uned-tutor-25`)
+
+Un simulador de exámenes impulsado por inteligencia artificial y asistente de estudio personalizado, desarrollado en Python para preparar la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** en España (rama de Ingeniería y Ciencias: Matemáticas, Física, Lengua Castellana e Inglés).
+
+Este proyecto procesa guías de estudio y boletines de problemas oficiales en formato PDF, genera exámenes tipo test de forma dinámica siguiendo las normas reales de calificación de la UNED, ofrece explicaciones paso a paso y registra los fallos para su repaso espaciado.
+
+---
+
+##  Características Principales (v1.5)
+
+- **Ingesta Automatizada de PDF (`pypdf`):** Extrae el material de estudio directamente desde los archivos PDF locales guardados en la carpeta `/apuntes`.
+- **Generación Estructurada de Exámenes (`JSON Mode`):** Utiliza el razonamiento de modelos de lenguaje (LLM) para crear pruebas tipo test de 5 preguntas adaptadas a cualquier tema solicitado (ej. *Matrices, Determinantes, Cinemática, Sintaxis*).
+- **Fórmula Oficial de Calificación UNED:** Calcula automáticamente la nota neta aplicando el sistema real de penalización del examen (`Aciertos - Errores / 3`).
+- **Registro Automático de Errores:** Guarda cada pregunta fallada junto con su resolución paso a paso en el archivo `historial_fallos.txt` para las sesiones semanales de repaso.
+- **Saneador de Salida para Modelos de Razonamiento:** Incluye post-procesamiento con expresiones regulares (`regex`) para limpiar etiquetas `<think>` y símbolos matemáticos sin escapar, evitando fallos en la lectura del JSON.
+
+---
+
+##  Retos de Ingeniería y Evolución Iterativa
+
+El desarrollo de esta herramienta implicó resolver problemas reales de conexión con APIs y procesamiento de datos a lo largo de varias versiones:
+
+- **v1.0 – Prototipo Inicial (API de Google Gemini):** Construcción del lector base de PDF y del generador de exámenes en JSON estructurado. Se detectaron límites estrictos de velocidad en la capa gratuita (`429 Resource Exhausted`) y retirada de modelos heredados (`404`).
+- **v1.2 – Migración Multi-Proveedor (NVIDIA NIM):** Migración del motor de inferencia a **NVIDIA NIM** utilizando el SDK compatible con OpenAI (`nvidia/nemotron-3.5-super-vl-120b-a12b`) para lograr mayor estabilidad y capacidad de razonamiento en problemas matemáticos.
+- **v1.3 – Corrección de Truncado de Tokens y Símbolos Matemáticos:** Los modelos de razonamiento agotaban inicialmente el límite por defecto de `max_tokens` dentro de las etiquetas `<think>`, cortando el JSON final. Se resolvió ampliando `max_tokens` a `8192` y saneando las barras invertidas de LaTeX.
+- **v1.5 – Resiliencia ante Latencia:** Se incorporó un tiempo de espera ampliado de `90s` (`timeout`) y enrutamiento directo al modelo para garantizar una ejecución estable incluso en conexiones a Internet lentas o de alta latencia.
+
+---
+
+##  Instalación y Uso
+
+1. **Clonar el repositorio:**
+   ```bash
+   git clone https://github.com
+   cd uned-tutor-25
+   ```
+
+2. **Instalar dependencias:**
+   ```bash
+   pip install openai pypdf
+   ```
+
+3. **Añadir tus materiales de estudio:**
+   Crea una carpeta llamada `apuntes` en el directorio raíz del proyecto y coloca dentro tus temarios en formato `.pdf`.
+
+4. **Configurar tu clave API:**
+   Abre el archivo `tutor_uned.py` e inserta tu clave gratuita de [NVIDIA NIM](https://nvidia.com) en el campo `api_key`.
+
+5. **Ejecutar el tutor:**
+   ```bash
+   python tutor_uned.py
+   ```
+
+---
+
+##  Hoja de Ruta (Roadmap)
+
+- [x] **v1.0 – v1.5:** Simulador de exámenes por consola (CLI), lector de PDF, calculadora de penalización UNED y registro automático de fallos.
+- [ ] **v2.0 (Próximo paso):** Interfaz web visual e interactiva (Streamlit / HTML-CSS) con selector de temas, tipografía ampliada y gráficos de evolución de notas.
+- [ ] **v2.5:** Base de datos vectorial local (`ChromaDB` / `FAISS`) para búsqueda semántica (RAG) sobre libros de texto completos.
+- [ ] **v3.0:** Contenerización con `Docker` para despliegue portable.
+
+---
+
+##  Licencia
+
+Este proyecto está bajo la **Licencia MIT** - consulta el archivo [LICENSE](LICENSE) para más detalles.
+
