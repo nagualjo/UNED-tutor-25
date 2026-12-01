@@ -69,12 +69,14 @@ If you want to run this virtual tutor on your own computer, follow these simple 
 
 ---
 
-##  Roadmap
+## 🗺️ Roadmap
 
 - [x] **v1.0 – v1.5:** CLI exam simulator, PDF parser, UNED penalty calculator, and automated mistake logger.
-- [ ] **v2.0 (Next):** Interactive Web UI (Streamlit / HTML-CSS) with topic selector, larger typography, and visual progress charts.
+- [ ] **v2.0:** Interactive visual UI (Streamlit / Desktop GUI) with topic selector, larger typography, and visual progress charts.
+- [ ] **v2.2:** Standalone Windows executable (`.exe` via `PyInstaller`) with a built-in API key setup wizard (`config.json`) so anyone can run it without installing Python.
 - [ ] **v2.5:** Local vector database (`ChromaDB` / `FAISS`) for full-book semantic search (RAG) across entire textbooks.
-- [ ] **v3.0:** Containerization with `Docker` for portable deployment.
+- [ ] **v3.0:** Containerization with `Docker` for portable cloud/server deployment.
+
 
 ---
 
@@ -158,12 +160,14 @@ Si quieres poner en marcha este tutor virtual en tu propio ordenador, sigue esto
 
 ---
 
-##  Hoja de Ruta (Roadmap)
+## 🗺️ Hoja de Ruta (Roadmap)
 
 - [x] **v1.0 – v1.5:** Simulador de exámenes por consola (CLI), lector de PDF, calculadora de penalización UNED y registro automático de fallos.
-- [ ] **v2.0 (Próximo paso):** Interfaz web visual e interactiva (Streamlit / HTML-CSS) con selector de temas, tipografía ampliada y gráficos de evolución de notas.
+- [ ] **v2.0:** Interfaz visual e interactiva (Streamlit / GUI de escritorio) con selector de temas, tipografía ampliada y gráficos de evolución de notas.
+- [ ] **v2.2:** Ejecutable independiente para Windows (`.exe` mediante `PyInstaller`) con asistente inicial para guardar la clave API (`config.json`), permitiendo usarlo sin instalar Python.
 - [ ] **v2.5:** Base de datos vectorial local (`ChromaDB` / `FAISS`) para búsqueda semántica (RAG) sobre libros de texto completos.
-- [ ] **v3.0:** Contenerización con `Docker` para despliegue portable.
+- [ ] **v3.0:** Contenerización con `Docker` para despliegue portable en servidores o nube.
+
 
 ---
 
