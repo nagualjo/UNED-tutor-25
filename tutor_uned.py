@@ -8,7 +8,7 @@ from openai import OpenAI
 # 1. Cliente conectado a los servidores de NVIDIA NIM
 client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
-    api_key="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"
+    api_key="nvapi"
 )
 
 MODELO_NVIDIA = "nvidia/nemotron-3.5-super-vl-120b-a12b"
