@@ -1,20 +1,25 @@
 
 # 🎓 UNED +25 AI Study Tutor (`uned-tutor-25`)
 
-An AI-powered exam simulator and personalized study assistant built in Python to prepare for the **UNED University Access Exam (+25)** in Spain (Engineering & Sciences track: Mathematics, Physics, Spanish Language, and English).
+An AI-powered exam simulator and study assistant built in Python for the **UNED University Access Exam (+25)** in Spain (Engineering & Sciences track: Advanced Mathematics, Physics, Spanish, and English) 
 
-This project ingests official study guides and problem sets in PDF format, dynamically generates multiple-choice exams following official UNED grading rules, provides step-by-step explanations, and logs mistakes for spaced-repetition review.
+This project processes official study guides, textbooks, and past exam problem sets in PDF format, dynamically generates multiple-choice tests following real UNED grading rules, provides step-by-step explanations, and logs mistakes for spaced-repetition review.
 
----
 
-##  Key Features (v1.5)
+## Key Features (v1.8)
 
-- **Automated PDF Ingestion (`pypdf`):** Extracts study material directly from local course PDFs placed in the `/apuntes` directory.
-- **Structured Exam Generation (`JSON Mode`):** Uses LLM reasoning to generate 5-question multiple-choice tests tailored to any requested topic (e.g., *Matrices, Determinants, Kinematics, Syntax*).
-- **Official UNED Scoring Formula:** Automatically calculates net scores applying the real exam penalty system (`Correct - Incorrect / 3`).
-- **Automated Error Tracking:** Logs every missed question along with its step-by-step solution into `historial_fallos.txt` for weekly review sessions.
-- **Reasoning-Model Output Sanitizer:** Includes regex post-processing to strip `<think>` blocks and clean unescaped math symbols so JSON parsing never breaks.
+* **Automated PDF Ingestion (`pypdf`):** Extracts material directly from local course PDFs in the `/apuntes` directory.
+* **Isomorphic Exam Generation & Anti-Repetition Memory:** Generates 5-question tests with numerical/structural variations while tracking previous questions to prevent repetition.
+* **Official Subject-Specific UNED Scoring:**
+  * **Advanced Mathematics:** 3-option format (A, B, C) solvable without a calculator, applying the exact UNED grading formula (`+1.25` correct / `-0.30` incorrect).
+  * **General Track & Sciences:** 4-option format (A, B, C, D) with net penalty scoring (`Correct - Incorrect / 3`).
+* **Continuous Training Loop & Friday Review Logger:** Allows unlimited rounds or topic switching, logging missed questions into `historial_fallos.txt` with an end-of-session summary.
+* **Output Sanitizer & Env Security:** Strips `<think>` blocks via regex, fixes unescaped math symbols, and supports `NVIDIA_API_KEY` environment variables.
 
+## Engineering Evolution
+
+* **v1.0 – v1.3:** Initial Google Gemini prototype, migration to NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`) for stability, and token limit/LaTeX fixes.
+* **v1.5 – v1.8:** Added latency resilience (`timeout=90.0`), official UNED math scoring (`+1.25 / -0.30`), continuous multi-round practice, isomorphic variations, and session memory.
 ---
 
 ##  Engineering Challenges & Iterative Evolution
@@ -92,9 +97,25 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 # 🎓 Tutor de Estudio con IA para Acceso UNED +25 (`uned-tutor-25`)
 
-Un simulador de exámenes impulsado por inteligencia artificial y asistente de estudio personalizado, desarrollado en Python para preparar la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** en España (rama de Ingeniería y Ciencias: Matemáticas, Física, Lengua Castellana e Inglés).
-
+Un simulador de exámenes y asistente de estudio con IA en Python para la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** (Ingeniería y Ciencias: Matemáticas Avanzadas, Física, Lengua Castellana e Inglés).
 Este proyecto procesa guías de estudio , libros y examenes de problemas oficiales en formato PDF, genera exámenes tipo test de forma dinámica siguiendo las normas reales de calificación de la UNED, ofrece explicaciones paso a paso y registra los fallos para su repaso espaciado.
+
+## Características Principales (v1.8)
+
+* **Ingesta Automatizada de PDF (`pypdf`):** Extrae contenido de archivos PDF locales en `/apuntes`.
+* **Exámenes Isomórficos y Memoria Anti-Repetición:** Genera tests de 5 preguntas con variaciones evitando duplicados.
+* **Calificación Oficial UNED:** 
+  * *Matemáticas Avanzadas:* 3 opciones (A, B, C) sin calculadora (`+1,25` acierto / `-0,30` fallo).
+  * *Ciencias:* 4 opciones (A, B, C, D) (`Aciertos - Errores / 3`).
+* **Entrenamiento Continuo y Registro de Fallos:** Permite rondas ilimitadas y guarda errores en `historial_fallos.txt`.
+* **Saneador y Seguridad:** Filtra etiquetas `<think>` y soporta `NVIDIA_API_KEY`.
+
+## Evolución de Ingeniería
+
+* **v1.0 – v1.3:** Prototipo en Google Gemini y migración a NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`).
+* **v1.5 – v1.8:** Añadido `timeout=90.0`, puntuación oficial, práctica multi-ronda y memoria de sesión.
+
+
 
 ---
 
