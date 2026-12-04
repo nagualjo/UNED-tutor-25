@@ -39,24 +39,27 @@ Rather than building a monolithic wrapper around an LLM, uned-tutor-25 was engin
 
 📊 System Architecture Flow (v2.0-beta)
 
+ ```mermaid
 flowchart TD
-    A[apuntes/subject/*.pdf] --> B{SHA-256 Hash Check<br/>pdf_loader.py}
-    B -->|New / Modified PDF| C[Full-Text Extraction & Chunking]
-    C --> D[(SQLite FTS5 / BM25 Index<br/>data/uned_tutor.db)]
+    A["apuntes/subject/*.pdf"] --> B{"SHA-256 Hash Check<br/>pdf_loader.py"}
+    B -->|New / Modified PDF| C["Full-Text Extraction & Chunking"]
+    C --> D[("SQLite FTS5 / BM25 Index<br/>data/uned_tutor.db")]
     B -->|Unchanged| D
 
-    D -->|Adaptive Retrieval<br/>1200 / 3500 chars| E[ProgressiveExamGenerator<br/>1 Fast + 4 Background Thread]
-    E --> F[NVIDIA NIM LLM<br/>Reasoning-First JSON]
-    F --> G[Pydantic v2 Validation<br/>schemas.py]
+    D -->|"Adaptive Retrieval<br/>1200 / 3500 chars"| E["ProgressiveExamGenerator<br/>1 Fast + 4 Background Thread"]
+    E --> F["NVIDIA NIM LLM<br/>Reasoning-First JSON"]
+    F --> G["Pydantic v2 Validation<br/>schemas.py"]
 
-    G --> H{Verification Router}
-    H -->|Math / Physics| I[SymPy Symbolic Verifier<br/>+ Self-Correction Loop]
-    H -->|Language / Theory| J[Blind LLM-as-a-Judge<br/>auditor.py]
+    G --> H{"Verification Router"}
+    H -->|Math / Physics| I["SymPy Symbolic Verifier<br/>+ Self-Correction Loop"]
+    H -->|Language / Theory| J["Blind LLM-as-a-Judge<br/>auditor.py"]
 
-    I --> K[Verified Exam Session<br/>main.py]
+    I --> K["Verified Exam Session<br/>main.py"]
     J --> K
-    K --> L[Official UNED Scoring<br/>scoring.py]
-    L --> M[(SQLite Performance &<br/>Mistake History)]
+    K --> L["Official UNED Scoring<br/>scoring.py"]
+    L --> M[("SQLite Performance &<br/>Mistake History")]
+```
+
 
 
 ✨ Key Features
