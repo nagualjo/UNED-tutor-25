@@ -35,10 +35,29 @@ Rather than building a monolithic wrapper around an LLM, uned-tutor-25 was engin
 	• Fast-Start Question #1: Fetches and verifies 1 initial question using a tight context budget (max_chars=1200, top-1 BM25 chunk) so the student begins solving immediately.
 	• Parallel Background Batch (#2–#5): While the student works through Question #1, a background worker generates and verifies the remaining 4 questions using broader context (max_chars=3500, top-3 chunks), passing Question #1 into preguntas_previas to guarantee zero duplication.
 
+ 
+
 📊 System Architecture Flow (v2.0-beta)
 
-Mostrar código
-Descargar SVG del diagrama
+flowchart TD
+    A[apuntes/subject/*.pdf] --> B{SHA-256 Hash Check<br/>pdf_loader.py}
+    B -->|New / Modified PDF| C[Full-Text Extraction & Chunking]
+    C --> D[(SQLite FTS5 / BM25 Index<br/>data/uned_tutor.db)]
+    B -->|Unchanged| D
+
+    D -->|Adaptive Retrieval<br/>1200 / 3500 chars| E[ProgressiveExamGenerator<br/>1 Fast + 4 Background Thread]
+    E --> F[NVIDIA NIM LLM<br/>Reasoning-First JSON]
+    F --> G[Pydantic v2 Validation<br/>schemas.py]
+
+    G --> H{Verification Router}
+    H -->|Math / Physics| I[SymPy Symbolic Verifier<br/>+ Self-Correction Loop]
+    H -->|Language / Theory| J[Blind LLM-as-a-Judge<br/>auditor.py]
+
+    I --> K[Verified Exam Session<br/>main.py]
+    J --> K
+    K --> L[Official UNED Scoring<br/>scoring.py]
+    L --> M[(SQLite Performance &<br/>Mistake History)]
+
 
 ✨ Key Features
 
