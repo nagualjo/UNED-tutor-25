@@ -1,198 +1,133 @@
+Reemplaza el contenido completo de `README.md` con la siguiente versión limpia, profesional y sin secciones duplicadas, y realiza un commit con el mensaje `refactor(arch): modularize codebase into src/, add Pydantic schemas, namespace partitioning and ADR-001`.
+
+Asegúrate de incluir exactamente este contenido en `README.md`:
 
 # 🎓 UNED +25 AI Study Tutor (`uned-tutor-25`)
 
-An AI-powered exam simulator and study assistant built in Python for the **UNED University Access Exam (+25)** in Spain (Engineering & Sciences track: Advanced Mathematics, Physics, Spanish, and English) 
+An AI-powered exam simulator and study assistant built in Python for the **UNED University Access Exam (+25)** in Spain (Engineering & Sciences track: Advanced Mathematics, Physics, Spanish, and English).
 
-This project processes official study guides, textbooks, and past exam problem sets in PDF format, dynamically generates multiple-choice tests following real UNED grading rules, provides step-by-step explanations, and logs mistakes for spaced-repetition review.
+This project processes official study guides, textbooks, and past exam problem sets in PDF format, dynamically generates isomorphic multiple-choice tests following real UNED grading rules, provides step-by-step explanations, and logs mistakes for spaced-repetition review.
 
+---
 
-## Key Features (v1.8)
+## 🏗️ Why We Refactored: From Monolith to Production Architecture (`v2.0-alpha`)
 
-* **Automated PDF Ingestion (`pypdf`):** Extracts material directly from local course PDFs in the `/apuntes` directory.
+In versions `v1.0–v1.8`, the entire application lived inside a single procedural script (`tutor_uned.py`). While fast for prototyping, a monolithic design creates **tight coupling**, makes automated testing impossible without burning API tokens, and exposes the system to silent LLM output failures.
+
+In **`v2.0-alpha`**, we re-engineered the system following industry software architecture standards (documented in [`docs/ADR-001-modular-architecture.md`](docs/ADR-001-modular-architecture.md)):
+
+* **Separation of Concerns (`src/`):** Decoupled PDF ingestion, LLM inference, UNED scoring logic, and CLI presentation into pure, single-responsibility modules.
+* **Strict Data Contracts (`Pydantic v2`):** Replaced fragile `json.loads()` parsing with typed schemas (`Question`, `ExamResult`) that validate option counts and answer keys before reaching the user.
+* **Namespace Context Partitioning:** Added subject-level folder routing (`apuntes/<subject>/`) with graceful root fallback, cutting cross-subject context pollution and reducing token usage.
+* **Zero-Cost Unit Testing (`pytest`):** Isolated business logic (UNED penalty formulas, `<think>` tag sanitization, folder routing) so core behavior is verified deterministically in milliseconds without API calls.
+* **Secret Hygiene:** Removed fallback keys from source code and enforced environment-based configuration via `python-dotenv` (fail-fast if `NVIDIA_API_KEY` is missing).
+
+### System Architecture Flow
+
+```mermaid
+flowchart LR
+    A[apuntes/subject/*.pdf] --> B[pdf_loader.py<br/>Namespace Partitioning]
+    B --> C[llm_client.py<br/>NVIDIA NIM + Isomorphic Prompt]
+    C --> D[schemas.py<br/>Pydantic v2 Validation]
+    D --> E[main.py<br/>CLI Orchestrator]
+    E --> F[scoring.py<br/>Official UNED Grading]
+    E --> G[(historial_fallos.txt<br/>Spaced Repetition Log)]
+```
+
+---
+
+## Key Features (`v2.0-alpha`)
+
+* **Modular Typed Architecture (`src/`):** Clean separation of configuration, Pydantic schemas, PDF ingestion, NVIDIA NIM client, UNED scoring, and CLI orchestration (`main.py`).
+* **Smart Subject Namespace Partitioning (`pypdf`):** Maps the chosen topic to `apuntes/<subject>/` (`matematicas`, `fisica`, `lengua`, `ingles`) to avoid cross-subject context pollution and save tokens, with graceful fallback to the `apuntes/` root.
 * **Isomorphic Exam Generation & Anti-Repetition Memory:** Generates 5-question tests with numerical/structural variations while tracking previous questions to prevent repetition.
 * **Official Subject-Specific UNED Scoring:**
-  * **Advanced Mathematics:** 3-option format (A, B, C) solvable without a calculator, applying the exact UNED grading formula (`+1.25` correct / `-0.30` incorrect).
-  * **General Track & Sciences:** 4-option format (A, B, C, D) with net penalty scoring (`Correct - Incorrect / 3`).
-* **Continuous Training Loop & Friday Review Logger:** Allows unlimited rounds or topic switching, logging missed questions into `historial_fallos.txt` with an end-of-session summary.
-* **Output Sanitizer & Env Security:** Strips `<think>` blocks via regex, fixes unescaped math symbols, and supports `NVIDIA_API_KEY` environment variables.
+  * **Advanced Mathematics:** 3-option format (`A, B, C`) solvable without a calculator, applying the exact UNED grading formula (`+1.25` correct / `-0.30` incorrect).
+  * **General Track & Sciences:** 4-option format (`A, B, C, D`) with net penalty scoring (`Correct - Incorrect / 3`).
+* **Continuous Training Loop & Review Logger:** Allows unlimited rounds or topic switching, logging missed questions into `historial_fallos.txt` with an end-of-session summary.
+
+---
 
 ## Engineering Evolution
 
-* **v1.0 – v1.3:** Initial Google Gemini prototype, migration to NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`) for stability, and token limit/LaTeX fixes.
+* **v1.0 – v1.3:** Initial Google Gemini prototype, migration to NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`) for stability, and `<think>` token limit/LaTeX fixes.
 * **v1.5 – v1.8:** Added latency resilience (`timeout=90.0`), official UNED math scoring (`+1.25 / -0.30`), continuous multi-round practice, isomorphic variations, and session memory.
----
-
-##  Engineering Challenges & Iterative Evolution
-
-Building this tool involved solving real-world API and data-parsing challenges across multiple iterations:
-
-- **v1.0 – Initial Prototype (Google Gemini API):** Built the core PDF parser and structured JSON exam generator. Encountered severe free-tier rate limits (`429 Resource Exhausted`) and model deprecation (`404` on legacy endpoints).
-- **v1.2 – Multi-Provider Migration (NVIDIA NIM):** Migrated the inference engine to **NVIDIA NIM** using the OpenAI-compatible SDK (`nvidia/nemotron-3.5-super-vl-120b-a12b`) for higher stability and reasoning quality on math problems.
-- **v1.3 – Token Truncation & Math Escaping Fix:** Reasoning models initially consumed the default `max_tokens` budget inside `<think>` tags, truncating the JSON output. Solved by increasing `max_tokens` to `8192` and sanitizing LaTeX backslashes.
-- **v1.5 – Latency Resilience:** Added an extended `90s` request timeout and direct endpoint routing to ensure reliable execution even on unstable or high-latency internet connections.
+* **v2.0-alpha (Current):** Full architectural refactor into `src/`, `Pydantic v2` validation contracts, subject namespace partitioning, `pytest` unit test suite, and [`ADR-001`](docs/ADR-001-modular-architecture.md).
 
 ---
 
-## Installation & Step-by-Step Guide
+## Installation & Quickstart
 
-If you want to run this virtual tutor on your own computer, follow these simple steps to set up the folders, libraries, and your study materials:
-
-1. **Download or clone the project:**
+1. **Clone the repository:**
    ```bash
    git clone https://github.com
-   cd uned-tutor-25
+   cd UNED-tutor-25
    ```
 
-2. **Install the required Python libraries:**
-   Open your terminal (or VS Code terminal) inside the project folder and run:
+2. **Install dependencies:**
    ```bash
-   pip install openai pypdf
+   pip install -r requirements.txt
    ```
-   *(You can also install them using `pip install -r requirements.txt`).*
 
-3. **Create the `/apuntes` folder and add your PDF books:**
-   Inside the main project directory, create a folder named **`apuntes`** and place all the `.pdf` study guides, textbooks, or past exams you want to study inside it. Your folder structure should look like this:
+3. **Organize your study PDFs in `/apuntes`:**
+   Place your `.pdf` files into subject subfolders (`matematicas`, `fisica`, `lengua`, `ingles`) for optimal token efficiency, or directly in `apuntes/` as a fallback:
    ```text
-   uned-tutor-25/
+   UNED-tutor-25/
    ├── apuntes/
-   │   ├── matematicas_curso_cero.pdf
-   │   └── fisica_temario.pdf
-   ├── tutor_uned.py
+   │   ├── matematicas/
+   │   │   └── matematicas_curso_cero.pdf
+   │   └── fisica/
+   │       └── fisica_temario.pdf
+   ├── docs/
+   │   └── ADR-001-modular-architecture.md
+   ├── src/
+   ├── tests/
+   ├── main.py
+   ├── .env.example
+   ├── requirements.txt
    └── README.md
    ```
 
-4. **Add your free NVIDIA NIM API Key:**
-   - Get a free API key at [://nvidia.com](https://://nvidia.com/).
-   - Open `tutor_uned.py` and paste your key inside the `api_key="..."` field.
-
-5. **Run the tutor and start practicing:**
+4. **Configure your NVIDIA NIM API Key:**
    ```bash
-   python tutor_uned.py
+   cp .env.example .env
+   # Edit .env and set NVIDIA_API_KEY=your_actual_key
    ```
-   - The script will automatically read your PDFs, ask you which topic you want to practice (e.g., *Matrices*), generate 5 multiple-choice questions, grade your answers with the official UNED penalty formula, and save your mistakes in `historial_fallos.txt` for later review.
 
-
----
-
-##  Roadmap
-
-- [x] **v1.0 – v1.5:** CLI exam simulator, PDF parser, UNED penalty calculator, and automated mistake logger.
-- [ ] **v2.0:** Interactive visual UI (Streamlit / Desktop GUI) with topic selector, larger typography, and visual progress charts.
-- [ ] **v2.2:** Standalone Windows executable (`.exe` via `PyInstaller`) with a built-in API key setup wizard (`config.json`) so anyone can run it without installing Python.
-- [ ] **v2.5:** Local vector database (`ChromaDB` / `FAISS`) for full-book semantic search (RAG) across entire textbooks.
-- [ ] **v3.0:** Containerization with `Docker` for portable cloud/server deployment.
-
+5. **Run the test suite and start practicing:**
+   ```bash
+   pytest
+   python main.py
+   ```
 
 ---
 
-##  License
+## Roadmap
+
+- [x] **v1.0 – v1.8:** CLI exam simulator, PDF parser, UNED penalty calculator, isomorphic variations, and mistake logger.
+- [x] **v2.0-alpha:** Modular `src/` architecture, `Pydantic v2` validation, subject folder partitioning, `pytest` suite, and `ADR-001`.
+- [ ] **v2.0-beta:** Deterministic mathematical verification (`SymPy`) with LLM self-correction loop and relational persistence (`SQLite`).
+- [ ] **v2.0:** Interactive visual dashboard (`Streamlit`) with LaTeX rendering, mistake review mode, and progress analytics.
+- [ ] **v2.5:** Automated evaluation pipeline (`Evals`) and local vector search (`FAISS` / `ChromaDB`) for full-textbook RAG.
+
+---
+
+## License
 
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
-
 ---
 ---
----
-
 
 # 🎓 Tutor de Estudio con IA para Acceso UNED +25 (`uned-tutor-25`)
 
-Un simulador de exámenes y asistente de estudio con IA en Python para la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** (Ingeniería y Ciencias: Matemáticas Avanzadas, Física, Lengua Castellana e Inglés).
-Este proyecto procesa guías de estudio , libros y examenes de problemas oficiales en formato PDF, genera exámenes tipo test de forma dinámica siguiendo las normas reales de calificación de la UNED, ofrece explicaciones paso a paso y registra los fallos para su repaso espaciado.
+Simulador de exámenes y asistente de estudio con IA en Python para la **Prueba de Acceso a la Universidad para Mayores de 25 años de la UNED** (Rama de Ingeniería y Ciencias: Matemáticas Avanzadas, Física, Lengua Castellana e Inglés).
 
-## Características Principales (v1.8)
+### Por qué refactorizamos a una Arquitectura Modular (`v2.0-alpha`)
 
-* **Ingesta Automatizada de PDF (`pypdf`):** Extrae contenido de archivos PDF locales en `/apuntes`.
-* **Exámenes Isomórficos y Memoria Anti-Repetición:** Genera tests de 5 preguntas con variaciones evitando duplicados.
-* **Calificación Oficial UNED:** 
-  * *Matemáticas Avanzadas:* 3 opciones (A, B, C) sin calculadora (`+1,25` acierto / `-0,30` fallo).
-  * *Ciencias:* 4 opciones (A, B, C, D) (`Aciertos - Errores / 3`).
-* **Entrenamiento Continuo y Registro de Fallos:** Permite rondas ilimitadas y guarda errores en `historial_fallos.txt`.
-* **Saneador y Seguridad:** Filtra etiquetas `<think>` y soporta `NVIDIA_API_KEY`.
+En las versiones `v1.0–v1.8`, todo el sistema residía en un único script (`tutor_uned.py`). En **`v2.0-alpha`** rediseñamos el proyecto bajo estándares reales de ingeniería de software (documentados en [`docs/ADR-001-modular-architecture.md`](docs/ADR-001-modular-architecture.md)):
 
-## Evolución de Ingeniería
-
-* **v1.0 – v1.3:** Prototipo en Google Gemini y migración a NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`).
-* **v1.5 – v1.8:** Añadido `timeout=90.0`, puntuación oficial, práctica multi-ronda y memoria de sesión.
-
-
-
----
-
-##  Características Principales (v1.5)
-
-- **Ingesta Automatizada de PDF (`pypdf`):** Extrae el material de estudio directamente desde los archivos PDF locales guardados en la carpeta `/apuntes`.
-- **Generación Estructurada de Exámenes (`JSON Mode`):** Utiliza el razonamiento de modelos de lenguaje (LLM) para crear pruebas tipo test de 5 preguntas adaptadas a cualquier tema solicitado (ej. *Matrices, Determinantes, Cinemática, Sintaxis*).
-- **Fórmula Oficial de Calificación UNED:** Calcula automáticamente la nota neta aplicando el sistema real de penalización del examen (`Aciertos - Errores / 3`).
-- **Registro Automático de Errores:** Guarda cada pregunta fallada junto con su resolución paso a paso en el archivo `historial_fallos.txt` para las sesiones semanales de repaso.
-- **Saneador de Salida para Modelos de Razonamiento:** Incluye post-procesamiento con expresiones regulares (`regex`) para limpiar etiquetas `<think>` y símbolos matemáticos sin escapar, evitando fallos en la lectura del JSON.
-
----
-
-##  Retos de Ingeniería y Evolución Iterativa
-
-El desarrollo de esta herramienta implicó resolver problemas reales de conexión con APIs y procesamiento de datos a lo largo de varias versiones:
-
-- **v1.0 – Prototipo Inicial (API de Google Gemini):** Construcción del lector base de PDF y del generador de exámenes en JSON estructurado. Se detectaron límites estrictos de velocidad en la capa gratuita (`429 Resource Exhausted`) y retirada de modelos heredados (`404`).
-- **v1.2 – Migración Multi-Proveedor (NVIDIA NIM):** Migración del motor de inferencia a **NVIDIA NIM** utilizando el SDK compatible con OpenAI (`nvidia/nemotron-3.5-super-vl-120b-a12b`) para lograr mayor estabilidad y capacidad de razonamiento en problemas matemáticos.
-- **v1.3 – Corrección de Truncado de Tokens y Símbolos Matemáticos:** Los modelos de razonamiento agotaban inicialmente el límite por defecto de `max_tokens` dentro de las etiquetas `<think>`, cortando el JSON final. Se resolvió ampliando `max_tokens` a `8192` y saneando las barras invertidas de LaTeX.
-- **v1.5 – Resiliencia ante Latencia:** Se incorporó un tiempo de espera ampliado de `90s` (`timeout`) y enrutamiento directo al modelo para garantizar una ejecución estable incluso en conexiones a Internet lentas o de alta latencia.
-
----
-
-##  Instalación y Guía Paso a Paso
-
-Si quieres poner en marcha este tutor virtual en tu propio ordenador, sigue estos sencillos pasos para preparar las carpetas, instalar las librerías y cargar tus libros:
-
-1. **Descarga o clona el proyecto:**
-   ```bash
-   git clone https://github.com
-   cd uned-tutor-25
-   ```
-
-2. **Instala las librerías necesarias de Python:**
-   Abre la terminal (o la terminal integrada de VS Code) dentro de la carpeta del proyecto y ejecuta:
-   ```bash
-   pip install openai pypdf
-   ```
-   *(También puedes instalarlas directamente con `pip install -r requirements.txt`).*
-
-3. **Crea la carpeta `/apuntes` y añade los PDF de tus libros:**
-   Dentro de la carpeta principal del proyecto, crea una subcarpeta llamada exactamente **`apuntes`** y mete ahí todos los archivos `.pdf` de tus libros, Cursos Cero o exámenes anteriores que quieras estudiar. La estructura debe quedar así:
-   ```text
-   uned-tutor-25/
-   ├── apuntes/
-   │   ├── matematicas_curso_cero.pdf
-   │   └── fisica_temario.pdf
-   ├── tutor_uned.py
-   └── README.md
-   ```
-
-4. **Configura tu clave API gratuita de NVIDIA NIM:**
-   - Consigue tu clave gratuita en [://nvidia.com](https://://nvidia.com/).
-   - Abre el archivo `tutor_uned.py` y pega tu clave dentro de las comillas en el campo `api_key="..."`.
-
-5. **Ejecuta el tutor y empieza a practicar:**
-   ```bash
-   python tutor_uned.py
-   ```
-   - El programa leerá automáticamente tus PDF, te preguntará qué tema quieres practicar hoy (por ejemplo, *Matrices*), generará un examen de 5 preguntas tipo test, calculará tu nota aplicando la penalización oficial de la UNED y guardará tus fallos explicados en `historial_fallos.txt` para que los repases el viernes.
-
-
----
-
-##  Hoja de Ruta (Roadmap)
-
-- [x] **v1.0 – v1.5:** Simulador de exámenes por consola (CLI), lector de PDF, calculadora de penalización UNED y registro automático de fallos.
-- [ ] **v2.0:** Interfaz visual e interactiva (Streamlit / GUI de escritorio) con selector de temas, tipografía ampliada y gráficos de evolución de notas.
-- [ ] **v2.2:** Ejecutable independiente para Windows (`.exe` mediante `PyInstaller`) con asistente inicial para guardar la clave API (`config.json`), permitiendo usarlo sin instalar Python.
-- [ ] **v2.5:** Base de datos vectorial local (`ChromaDB` / `FAISS`) para búsqueda semántica (RAG) sobre libros de texto completos.
-- [ ] **v3.0:** Contenerización con `Docker` para despliegue portable en servidores o nube.
-
-
----
-
-##  Licencia
-
-Este proyecto está bajo la **Licencia MIT** - consulta el archivo [LICENSE](LICENSE) para más detalles.
-
+* **Separación de Responsabilidades (`src/`):** Desacoplamiento de ingesta de PDFs, cliente LLM, lógica de calificación UNED e interfaz CLI (`main.py`).
+* **Contratos de Datos Estrictos (`Pydantic v2`):** Validación tipada de cada pregunta generada antes de mostrarla al estudiante.
+* **Particionado por Asignatura (`apuntes/<asignatura>/`):** Carga selectiva de PDFs según el tema para ahorrar tokens y evitar contaminación de contexto, con *fallback* automático a la raíz `apuntes/`.
+* **Tests Automatizados (`pytest`):** Verificación determinista del cálculo de notas UNED, limpieza de etiquetas `<think>` y rutas de carpetas sin consumir cuota de API.

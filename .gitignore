@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project local data & study materials
+apuntes/
+historial_fallos.txt
