@@ -7,13 +7,14 @@ from dotenv import load_dotenv
 
 NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
-REQUEST_TIMEOUT: float = 90.0
+REQUEST_TIMEOUT: float = 75.0
+OPENAI_MAX_RETRIES: int = 0
 DEFAULT_TEMPERATURE: float = 0.55
 MAX_TOKENS: int = 8192
 
 DEFAULT_APUNTES_DIR: str = "apuntes"
 MAX_PAGES_PER_PDF: int = 15
-MAX_STUDY_CHARS: int = 14000
+MAX_STUDY_CHARS: int = 8000
 MAX_PREVIOUS_QUESTIONS: int = 15
 
 MATH_KEYWORDS: tuple[str, ...] = (

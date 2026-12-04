@@ -224,4 +224,5 @@ __marimo__/
 
 # Project local data & study materials
 apuntes/
+data/
 historial_fallos.txt
