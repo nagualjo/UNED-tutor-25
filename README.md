@@ -72,27 +72,7 @@ flowchart TD
 	• General Track & Sciences: 4-option format (A, B, C, D) with net penalty scoring (Correct - Incorrect / 3).
 • Architecture Decision Records (docs/ADR-*.md): Full engineering rationale documented across ADR-001, ADR-002, and ADR-003.
 
-🚀 Installation & Quickstart
-
-1. Clone the repository:bash
-git clone https://github.com
-cd UNED-tutor-25
-Usa el código con precaución.
-2. Install dependencies:bash
-pip install -r requirements.txt
-Usa el código con precaución.
-3. Organize your study PDFs in /apuntes:
-Place your .pdf textbooks or past exam sets into subject subfolders (matematicas, fisica, lengua, ingles) or directly inside apuntes/:Mostrar código
-Descargar SVG del diagrama
-4. Configure your NVIDIA NIM API Key:bash
-cp .env.example .env
-# Edit .env and set NVIDIA_API_KEY=your_actual_key
-Usa el código con precaución.
-5. Run the 77-test suite and start practicing:bash
-python -m pytest
-python main.py
-Usa el código con precaución.
-
+ 
 🗺️ Roadmap
 
 • v1.0 – v1.8: CLI exam simulator, PDF parser, UNED penalty calculator, isomorphic variations, and mistake logger.
