@@ -1,7 +1,3 @@
-Reemplaza el contenido completo de `README.md` con la siguiente versión limpia, profesional y sin secciones duplicadas, y realiza un commit con el mensaje `refactor(arch): modularize codebase into src/, add Pydantic schemas, namespace partitioning and ADR-001`.
-
-Asegúrate de incluir exactamente este contenido en `README.md`:
-
 # 🎓 UNED +25 AI Study Tutor (`uned-tutor-25`)
 
 An AI-powered exam simulator and study assistant built in Python for the **UNED University Access Exam (+25)** in Spain (Engineering & Sciences track: Advanced Mathematics, Physics, Spanish, and English).
