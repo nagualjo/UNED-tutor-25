@@ -9,7 +9,6 @@ from pypdf import PdfReader
 
 from src.config import (
     DEFAULT_APUNTES_DIR,
-    MAX_STUDY_CHARS,
     SUBJECT_KEYWORDS,
     resolve_subject_folder,
 )

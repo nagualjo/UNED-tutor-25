@@ -64,7 +64,7 @@ flowchart TD
 
 ✨ Key Features
 
-• 77 Automated Unit & Integration Tests (pytest): Full deterministic coverage across SymPy symbolic verification, Blind LLM-as-a-Judge prompt isolation, SQLite SHA-256/BM25 indexing, progressive 1 + 4 thread orchestration, Pydantic parsing, and UNED grading rules—running in <2s with zero API calls.
+• 82 Automated Unit & Integration Tests (pytest): Full deterministic coverage across SymPy symbolic verification, Blind LLM-as-a-Judge prompt isolation, SQLite SHA-256/BM25 indexing, progressive 1 + 4 thread orchestration, Pydantic parsing, and UNED grading rules—running in <2s with zero API calls.
 • Hybrid Quality Certification: Every generated question tracks its verification_method ("sympy", "llm_judge", or "unverified").
 • Incremental SQLite Knowledge Base: Automatically detects added, modified, or removed PDFs in apuntes/ without reprocessing unchanged books.
 • Official Subject-Specific UNED Scoring:
@@ -77,7 +77,7 @@ flowchart TD
 
 • v1.0 – v1.8: CLI exam simulator, PDF parser, UNED penalty calculator, isomorphic variations, and mistake logger.
 • v2.0-alpha: Modular src/ architecture, Pydantic v2 validation, subject folder partitioning, pytest suite, and ADR-001.
-• v2.0-beta: Deterministic mathematical verification (SymPy) with self-correction loop, Blind LLM-as-a-Judge, persistent SQLite FTS5 / SHA-256 textbook indexer, progressive 1 + 4 generation, 77 unit tests, and ADR-002 / ADR-003.
+• v2.0-beta: Deterministic mathematical verification (SymPy) with self-correction loop, Blind LLM-as-a-Judge, persistent SQLite FTS5 / SHA-256 textbook indexer, progressive 1 + 4 generation, 82 unit tests, and ADR-002 / ADR-003.
 • v2.0 (Next): Interactive visual dashboard (Streamlit) with LaTeX rendering, mistake review mode, progress analytics, automated evaluation pipeline (Evals), and GitHub Actions CI.
 
 📄 License
@@ -96,14 +96,4 @@ Evolución de Ingeniería (v1.0 → v2.0-beta)
 	• Motor Simbólico (SymPy): Verifica algebraicamente los problemas de Matemáticas y Física, activando un bucle automático de autocorrección si detecta un error de cálculo.
 	• Auditor Ciego (Blind LLM-as-a-Judge): En Lengua, Inglés y teoría, audita cada pregunta ocultando la respuesta original para confirmar que una resolución independiente coincide.
 • Indexador Persistente en SQLite con SHA-256 y BM25 (v2.0-beta — ADR-003): Indexa el 100% de las páginas de todos los libros una sola vez mediante huella digital SHA-256 y recupera los fragmentos más relevantes en <20ms en sesiones futuras.
-• Generación Progresiva 1 + 4 y Suite de 77 Tests (pytest): Entrega una primera pregunta rápida con contexto acotado mientras genera y verifica las 4 restantes en un hilo paralelo en segundo plano, respaldado por 77 tests automatizados.
-
-Evolución de Ingeniería (v1.0 → v2.0-beta)
-
-• Arquitectura Modular y Contratos Tipados (v2.0-alpha — ADR-001): Refactorización completa desde un script monolítico hacia módulos desacoplados en src/ con validación estricta mediante Pydantic v2.
-• Verificación Híbrida Neuro-Simbólica (v2.0-beta — ADR-002):
-	• Ordenamiento Causal (Reasoning-First): El esquema exige generar la explicación paso a paso antes de elegir la letra correcta, eliminando el sesgo de confirmación autorregresivo.
-	• Motor Simbólico (SymPy): Verifica algebraicamente los problemas de Matemáticas y Física, activando un bucle automático de autocorrección si detecta un error de cálculo.
-	• Auditor Ciego (Blind LLM-as-a-Judge): En Lengua, Inglés y teoría, audita cada pregunta ocultando la respuesta original para confirmar que una resolución independiente coincide.
-• Indexador Persistente en SQLite con SHA-256 y BM25 (v2.0-beta — ADR-003): Indexa el 100% de las páginas de todos los libros una sola vez mediante huella digital SHA-256 y recupera los fragmentos más relevantes en <20ms en sesiones futuras.
-• Generación Progresiva 1 + 4 y Suite de 77 Tests (pytest): Entrega una primera pregunta rápida con contexto acotado mientras genera y verifica las 4 restantes en un hilo paralelo en segundo plano, respaldado por 77 tests automatizados.
+• Generación Progresiva 1 + 4 y Suite de 82 Tests (pytest): Entrega una primera pregunta rápida con contexto acotado mientras genera y verifica las 4 restantes en un hilo paralelo en segundo plano, respaldado por 82 tests automatizados.

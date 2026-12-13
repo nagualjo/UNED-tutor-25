@@ -57,7 +57,12 @@ class ProgressiveExamGenerator:
         self.enable_blind_audit = enable_blind_audit
         self.base_dir = base_dir
         self._fg_db = db
-        self.db_path = db_path
+        if db_path is not None:
+            self.db_path: str | Path | None = db_path
+        elif db is not None and db.db_path != ":memory:":
+            self.db_path = db.db_path
+        else:
+            self.db_path = None
         self._pdf_loader = pdf_loader
         self.first_max_chars = first_max_chars
         self.batch_max_chars = batch_max_chars

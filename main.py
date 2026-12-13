@@ -27,6 +27,15 @@ def save_mistakes(
         file_handle.write("\n".join(fallos_registrados) + "\n")
 
 
+def _format_verification_badge(item: Question) -> str:
+    """Return a concise CLI badge showing how a question was verified."""
+    if item.verification_method == "sympy":
+        return " [✓ SymPy Verificado]"
+    if item.verification_method == "llm_judge":
+        return " [✓ Auditor Ciego]"
+    return ""
+
+
 def _ask_and_grade_question(
     idx: int,
     item: Question,
@@ -35,21 +44,13 @@ def _ask_and_grade_question(
     letras_validas: str,
 ) -> tuple[str, bool, str | None]:
     """Render a question with its verification badge, collect input, and return grading info."""
-    if item.verification_method == "sympy":
-        badge = " [✓ SymPy Verificado]"
-    elif item.verification_method == "llm_judge":
-        badge = " [✓ Auditor Ciego]"
-    else:
-        badge = ""
-
+    badge = _format_verification_badge(item)
     print(f"Pregunta {idx}{badge}: {item.pregunta}", flush=True)
     for opcion in item.opciones:
         print(f"   {opcion}")
 
     resp = input(f"Tu respuesta {letras_validas}: ").strip().upper()
-    is_correct = resp == item.correcta
-
-    if is_correct:
+    if resp == item.correcta:
         print("✅ ¡Correcto!\n", flush=True)
         return resp, True, None
 
@@ -62,6 +63,74 @@ def _ask_and_grade_question(
     return resp, False, mistake_line
 
 
+def _prompt_topic(prompt_text: str) -> str:
+    """Prompt the user for a non-empty study topic, defaulting cleanly if blank."""
+    topic = input(prompt_text).strip()
+    return topic if topic else "Matrices"
+
+
+def _run_round(
+    client: NIMExamClient,
+    db: TutorDatabase,
+    db_path: Path,
+    tema: str,
+    ronda: int,
+    preguntas_hechas: list[str],
+) -> tuple[list[tuple[Question, str, bool]], list[str], bool] | None:
+    """Execute one progressive 1+4 round and return answers, mistakes, and is_math flag."""
+    print(
+        f"\n⚡ Generando Pregunta 1 de la ronda #{ronda} de '{tema}' "
+        "(contexto rápido 1200 chars; preguntas 2-5 se prepararán en paralelo)...\n",
+        flush=True,
+    )
+
+    try:
+        with ProgressiveExamGenerator(
+            client=client,
+            tema=tema,
+            ronda=ronda,
+            preguntas_previas=preguntas_hechas,
+            db=db,
+            db_path=db_path,
+        ) as generator:
+            primera_pregunta, es_mate = generator.fetch_first()
+            generator.start_background_batch(primera_pregunta)
+
+            letras_validas = "(A, B o C)" if es_mate else "(A, B, C o D)"
+            respuestas_ronda: list[tuple[Question, str, bool]] = []
+            fallos_registrados: list[str] = []
+
+            def _record_question(idx: int, question: Question) -> None:
+                preguntas_hechas.append(question.pregunta)
+                resp, ok, mistake = _ask_and_grade_question(
+                    idx=idx,
+                    item=question,
+                    tema=tema,
+                    ronda=ronda,
+                    letras_validas=letras_validas,
+                )
+                respuestas_ronda.append((question, resp, ok))
+                if mistake:
+                    fallos_registrados.append(mistake)
+
+            _record_question(1, primera_pregunta)
+
+            if not generator.is_background_ready():
+                print(
+                    "⏳ Finalizando preparación y auditoría de las preguntas 2-5...",
+                    flush=True,
+                )
+            for idx, item in enumerate(generator.get_remaining(), 2):
+                _record_question(idx, item)
+
+            return respuestas_ronda, fallos_registrados, es_mate
+    except EmptyStudyMaterialError:
+        return None
+    except Exception as exc:
+        print(f"⚠️ Error al generar o leer el examen: {exc}", flush=True)
+        return None
+
+
 def run_exam() -> None:
     """Run the interactive UNED +25 CLI training loop with 1+4 progressive loading."""
     print(
@@ -70,11 +139,15 @@ def run_exam() -> None:
         flush=True,
     )
 
-    client = NIMExamClient()
+    try:
+        client = NIMExamClient()
+    except ValueError as exc:
+        print(f"❌ Error de configuración: {exc}", flush=True)
+        return
 
-    tema = input(
+    tema = _prompt_topic(
         "\n¿Qué tema quieres practicar hoy? (Ej: Matrices, Lengua, Física): "
-    ).strip()
+    )
 
     ronda = 1
     total_aciertos = 0
@@ -87,73 +160,22 @@ def run_exam() -> None:
 
     with TutorDatabase(db_path=db_path) as db:
         while True:
-            print(
-                f"\n⚡ Generando Pregunta 1 de la ronda #{ronda} de '{tema}' "
-                "(contexto rápido 1200 chars; preguntas 2-5 se prepararán en paralelo)...\n",
-                flush=True,
+            round_output = _run_round(
+                client=client,
+                db=db,
+                db_path=db_path,
+                tema=tema,
+                ronda=ronda,
+                preguntas_hechas=preguntas_hechas,
             )
-
-            try:
-                with ProgressiveExamGenerator(
-                    client=client,
-                    tema=tema,
-                    ronda=ronda,
-                    preguntas_previas=preguntas_hechas,
-                    db=db,
-                    db_path=db_path,
-                ) as generator:
-                    primera_pregunta, es_mate = generator.fetch_first()
-                    generator.start_background_batch(primera_pregunta)
-
-                    letras_validas = "(A, B o C)" if es_mate else "(A, B, C o D)"
-                    aciertos_ronda = 0
-                    fallos_registrados: list[str] = []
-                    respuestas_ronda: list[tuple[Question, str, bool]] = []
-
-                    # Present Question 1 immediately while 2-5 run in background
-                    preguntas_hechas.append(primera_pregunta.pregunta)
-                    resp1, ok1, mistake1 = _ask_and_grade_question(
-                        idx=1,
-                        item=primera_pregunta,
-                        tema=tema,
-                        ronda=ronda,
-                        letras_validas=letras_validas,
-                    )
-                    respuestas_ronda.append((primera_pregunta, resp1, ok1))
-                    if ok1:
-                        aciertos_ronda += 1
-                    elif mistake1:
-                        fallos_registrados.append(mistake1)
-
-                    if not generator.is_background_ready():
-                        print(
-                            "⏳ Finalizando preparación y auditoría de las preguntas 2-5...",
-                            flush=True,
-                        )
-                    restantes = generator.get_remaining()
-
-                    for idx, item in enumerate(restantes, 2):
-                        preguntas_hechas.append(item.pregunta)
-                        resp, ok, mistake = _ask_and_grade_question(
-                            idx=idx,
-                            item=item,
-                            tema=tema,
-                            ronda=ronda,
-                            letras_validas=letras_validas,
-                        )
-                        respuestas_ronda.append((item, resp, ok))
-                        if ok:
-                            aciertos_ronda += 1
-                        elif mistake:
-                            fallos_registrados.append(mistake)
-            except EmptyStudyMaterialError:
-                break
-            except Exception as exc:
-                print(f"⚠️ Error al generar o leer el examen: {exc}", flush=True)
+            if round_output is None:
                 break
 
+            respuestas_ronda, fallos_registrados, es_mate = round_output
             total_ronda = len(respuestas_ronda)
+            aciertos_ronda = sum(1 for _, _, ok in respuestas_ronda if ok)
             fallos_ronda = total_ronda - aciertos_ronda
+
             resultado = evaluate_exam(
                 tema=tema,
                 ronda=ronda,
@@ -194,7 +216,7 @@ def run_exam() -> None:
             if continuar in {"s", "si", "sí", ""}:
                 ronda += 1
             elif continuar == "c":
-                tema = input("Escribe el nuevo tema a practicar: ").strip()
+                tema = _prompt_topic("Escribe el nuevo tema a practicar: ")
                 ronda = 1
             else:
                 print("\n" + "=" * 60)

@@ -27,7 +27,11 @@ We replace truncated linear PDF reading with a **Persistent SQLite Index and Lex
    - Retrieve relevant chunks for the requested `topic` ranked by `bm25(document_chunks)`, scoped to the mapped subject namespace (`matematicas`, `fisica`, `lengua`, `ingles`) when documents exist there, with automatic global fallback.
    - Apply a two-pass diverse selection (`_select_diverse_chunks`) within the `8000`-character prompt budget: first selecting the top-ranked chunk from each distinct matching book, then filling remaining capacity by global BM25 relevance.
 
-3. **Network & Console Resilience:**
+3. **Progressive `1 + 4` Adaptive Context (`src/progressive_loader.py`):**
+   - To minimize perceived time-to-first-question, `ProgressiveExamGenerator.fetch_first()` requests `max_chars=1200` (`top_k=1` chunk) and generates Question 1 synchronously (`num_preguntas=1`).
+   - Immediately afterward, `start_background_batch()` uses a `ThreadPoolExecutor(max_workers=1)` with a thread-local `OpenAI` client and `TutorDatabase` connection (`PRAGMA busy_timeout=5000`) to retrieve `max_chars=3500` (`top_k=3` chunks) and generate/verify Questions 2–5 (`num_preguntas=4`) in parallel while the student answers Question 1.
+
+4. **Network & Console Resilience:**
    - Maintain `timeout=75.0` and `max_retries=0` on the OpenAI-compatible NVIDIA NIM client (`src/config.py`, `src/llm_client.py`), `flush=True` across all progress prints, and `logging.getLogger("pypdf").setLevel(logging.ERROR)` to keep console output clean.
 
 ## Consequences
