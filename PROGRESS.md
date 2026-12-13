@@ -6,9 +6,9 @@
 
 - **Repositorio:** `UNED-tutor-25` (`https://github.com/nagualjo/UNED-tutor-25`)
 - **Versión / Fase actual:** `v2.0-beta` (backend modular, verificación híbrida, índice SQLite FTS5/SHA-256 y carga progresiva `1+4`)
-- **Rama actual:** `main` (sincronizada con `origin/main` tras el merge de `feat/v2-beta-experimental`)
+- **Rama actual:** `main` (línea base trasladada desde `feat/v2-beta-experimental` y sincronizada con `origin/main`)
 - **Rama de desarrollo previa:** `feat/v2-beta-experimental` en `aa2f0c3`
-- **Commit de merge en `main`:** `a5af3cd` — `Merge branch 'feat/v2-beta-experimental' into main (v2.0-beta baseline)`
+- **Commits clave en `main`:** `a5af3cd` (merge de `feat/v2-beta-experimental` como línea base `v2.0-beta`) → `97b7049` (`move active baseline from feat/v2-beta-experimental to main`)
 - **Estado del working tree:** Limpio tras consolidar `v2.0-beta` y el protocolo de continuidad en `main`.
 - **Última verificación `pytest`:** `python -m pytest -q` → **82 passed in 2.23s** (0 fallos, 0 omitidos; tests offline con mocks y SQLite `:memory:`).
 
@@ -87,7 +87,7 @@ Todas las decisiones estructurales están documentadas en `docs/` (sin duplicar 
 
 ## 8. Reglas de Seguridad, Datos Sensibles y Rama Activa
 
-- **Rama activa de trabajo:** `main` (actualizada tras el merge de `feat/v2-beta-experimental` y sincronizada con `origin/main` en `a5af3cd`).
+- **Rama activa de trabajo:** `main` (línea base movida desde `feat/v2-beta-experimental` mediante el merge `a5af3cd` y el commit `97b7049`, sincronizada con `origin/main`). Para nuevas funcionalidades de `v2.0` (Streamlit/Evals), crear rama `feat/...` desde `main`.
 - `.env`, `apuntes/`, `data/` y `historial_fallos.txt` están excluidos en `.gitignore`.
 - Prohibido exponer o commitear claves reales (`NVIDIA_API_KEY`) o contenido de PDFs privados.
 
@@ -134,4 +134,4 @@ Al abrir la próxima sesión de desarrollo, seguir este orden estricto:
 | 2026-12-04 | `feat/v2-beta-experimental` (`54f9f08` → `de02f89`) | Bloque `v2.0-beta` (`SymPy`, `Blind Judge`, `SQLite FTS5/SHA-256`, `1+4`, `ADR-002`, `ADR-003`); sesión interrumpida por cuota al iniciar contexto adaptativo `1200/3500` y actualización manual de `README.md` en remoto. |
 | 2026-12-13 | `feat/v2-beta-experimental` (`6b45abd`) | Recuperación desde sesión cortada: limpieza de `pdf_loader.py` y `progressive_loader.py`, hardening de `main.py`, 5 nuevos tests (total **82 passed**), rebase limpio sobre `de02f89` y push a origen. |
 | 2026-12-13 | `feat/v2-beta-experimental` (`aa2f0c3`) | Incorporado Protocolo de Continuidad (`AGENTS.md` y `PROGRESS.md`). |
-| 2026-12-13 | `main` (`a5af3cd`) | Merge de `feat/v2-beta-experimental` en `main` (`82 passed`) y push a `origin/main`; actualización de `PROGRESS.md` reflejando `main` como rama activa. |
+| 2026-12-13 | `main` (`a5af3cd` → `97b7049`) | Merge de `feat/v2-beta-experimental` en `main` (`82 passed`), traslado explícito de la línea base a `main` y sincronización completa con `origin/main`. |
