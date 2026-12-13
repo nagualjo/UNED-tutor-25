@@ -13,14 +13,27 @@ class Question(BaseModel):
 
     pregunta: str = Field(min_length=1)
     opciones: list[str] = Field(min_length=3, max_length=4)
-    correcta: Literal["A", "B", "C", "D"]
     explicacion: str = Field(min_length=1)
+    correcta: Literal["A", "B", "C", "D"]
+    sympy_expr: str | None = None
+    verified: bool = False
+    verification_method: Literal["sympy", "llm_judge", "unverified"] = "unverified"
 
     @field_validator("pregunta", "explicacion", mode="before")
     @classmethod
     def _strip_text(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip()
+        return value
+
+    @field_validator("sympy_expr", mode="before")
+    @classmethod
+    def _normalize_sympy_expr(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            stripped = value.strip()
+            return stripped if stripped else None
         return value
 
     @field_validator("correcta", mode="before")

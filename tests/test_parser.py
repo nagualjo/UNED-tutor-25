@@ -12,8 +12,11 @@ from pypdf import PdfWriter
 
 from src.config import (
     DEFAULT_TEMPERATURE,
+    MAX_STUDY_CHARS,
     MAX_TOKENS,
     NVIDIA_MODEL,
+    OPENAI_MAX_RETRIES,
+    REQUEST_TIMEOUT,
     get_nvidia_api_key,
     resolve_subject_folder,
 )
@@ -107,10 +110,18 @@ class TestThinkBlockAndPydanticParser:
             ]
         )
         client = NIMExamClient(client=mock_openai)
-        questions, es_mate = client.generate_test("Apuntes", tema="Matrices", ronda=1)
+        questions, es_mate = client.generate_test(
+            "Apuntes",
+            tema="Matrices",
+            ronda=1,
+            enable_blind_audit=False,
+        )
 
         assert es_mate is True
         assert len(questions) == 1
+        assert REQUEST_TIMEOUT == 75.0
+        assert OPENAI_MAX_RETRIES == 0
+        assert MAX_STUDY_CHARS == 8000
         call_kwargs = mock_openai.chat.completions.create.call_args.kwargs
         assert call_kwargs["model"] == NVIDIA_MODEL
         assert call_kwargs["temperature"] == DEFAULT_TEMPERATURE
