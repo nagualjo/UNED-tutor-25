@@ -118,12 +118,18 @@ def build_correction_prompt(
 ) -> str:
     """Build a targeted prompt asking the LLM to fix only questions rejected by SymPy."""
     num_opciones = "3 opciones (A, B, C)" if es_mate else "4 opciones (A, B, C, D)"
+    ejemplo_opciones = (
+        '["A) ...", "B) ...", "C) ..."]'
+        if es_mate
+        else '["A) ...", "B) ...", "C) ...", "D) ..."]'
+    )
+    ejemplo_sympy = '"Matrix([[2, 1], [4, 3]]).det()"' if es_mate else "null"
     detalles = "\n\n".join(
         f"Pregunta fallida #{idx + 1}:\n"
-        f"- Enunciado: {q.pregunta}\n"
-        f"- Opciones actuales: {q.opciones}\n"
-        f"- Marcada como correcta: {q.correcta}\n"
-        f"- sympy_expr evaluada: {q.sympy_expr}\n"
+        f"- pregunta: {q.pregunta}\n"
+        f"- opciones: {q.opciones}\n"
+        f"- correcta: {q.correcta}\n"
+        f"- sympy_expr: {q.sympy_expr}\n"
         f"- Resultado exacto calculado por SymPy / Error: {feedback}"
         for idx, q, feedback in failed_items
     )
@@ -133,11 +139,21 @@ def build_correction_prompt(
     Regenera ÚNICAMENTE esas {len(failed_items)} pregunta(s) en el mismo orden, manteniendo {num_opciones} y asegurándote de que:
     1. Redactes primero "explicacion" reflejando el cálculo correcto antes de indicar "correcta".
     2. La opción marcada en "correcta" coincida EXACTAMENTE con el cálculo matemático real.
-    3. El campo "sympy_expr" sea una expresión pura Python/SymPy válida y consistente con el enunciado y la respuesta correcta.
+    3. El campo "sympy_expr" sea una expresión pura Python/SymPy válida y consistente con la pregunta y la respuesta correcta.
+    4. Uses EXACTAMENTE las claves JSON: "pregunta", "opciones", "explicacion", "correcta" y "sympy_expr" (no uses "enunciado" ni otros nombres).
 
     {detalles}
 
-    Devuelve EXCLUSIVAMENTE un array JSON válido con exactamente {len(failed_items)} objeto(s).
+    Devuelve EXCLUSIVAMENTE un array JSON válido con exactamente {len(failed_items)} objeto(s) con esta estructura:
+    [
+      {{
+        "pregunta": "Texto de la pregunta",
+        "opciones": {ejemplo_opciones},
+        "explicacion": "Razonamiento breve y claro paso a paso.",
+        "correcta": "A",
+        "sympy_expr": {ejemplo_sympy}
+      }}
+    ]
     """
 
 
@@ -246,14 +262,29 @@ class NIMExamClient:
                     flush=True,
                 )
             correction_prompt = build_correction_prompt(tema=tema, es_mate=es_mate, failed_items=failed)
-            regenerated = self._request_questions(correction_prompt)
+            try:
+                regenerated = self._request_questions(correction_prompt)
+            except Exception as exc:
+                if verbose:
+                    print(
+                        f"⚠️ No se pudo regenerar la(s) pregunta(s) {failed_nums}: {exc}. "
+                        "Se conservan marcadas como no verificadas.",
+                        flush=True,
+                    )
+                break
 
-            for (orig_idx, _, _), fixed_q in zip(failed, regenerated):
-                if fixed_q.sympy_expr is not None:
-                    verify_question(fixed_q)
+            still_failed: list[tuple[int, Question, str]] = []
+            for (orig_idx, orig_q, orig_feedback), fixed_q in zip(failed, regenerated):
                 questions[orig_idx] = fixed_q
-
-            failed = self._collect_unverified_sympy(questions)
+                if fixed_q.sympy_expr is not None:
+                    is_valid, feedback = verify_question(fixed_q)
+                    if not is_valid:
+                        still_failed.append(
+                            (orig_idx, fixed_q, feedback or "No se pudo verificar la expresión.")
+                        )
+            for leftover_idx, leftover_q, leftover_feedback in failed[len(regenerated) :]:
+                still_failed.append((leftover_idx, leftover_q, leftover_feedback))
+            failed = still_failed
 
         if enable_blind_audit:
             self._audit_non_sympy_questions(questions, verbose=verbose)

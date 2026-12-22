@@ -6,8 +6,19 @@ import os
 from dotenv import load_dotenv
 
 NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+AVAILABLE_MODELS: dict[str, tuple[str, str]] = {
+    "1": ("Nemotron 3.5 Super VL 120B-A12B (actual / máxima capacidad)", NVIDIA_MODEL),
+    "2": (
+        "Nemotron 3.5 Lightning 30B-A3B (equilibrado / más rápido)",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+    ),
+    "3": (
+        "Nemotron 3.5 Bolt E4B (ultraligero / respuesta rápida)",
+        "nvidia/nemotron-3.5-bolt-e4b",
+    ),
+}
 NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
-REQUEST_TIMEOUT: float = 75.0
+REQUEST_TIMEOUT: float = 180.0
 OPENAI_MAX_RETRIES: int = 0
 DEFAULT_TEMPERATURE: float = 0.55
 MAX_TOKENS: int = 8192
@@ -135,6 +146,15 @@ def is_math_topic(tema: str) -> bool:
     """Return True if the requested topic belongs to UNED Advanced Mathematics."""
     tema_lower = tema.lower()
     return any(keyword in tema_lower for keyword in MATH_KEYWORDS)
+
+
+def resolve_model_choice(choice: str) -> tuple[str, str]:
+    """Resolve a menu key ('1'-'3', or empty for default '1') to (label, model_id)."""
+    key = choice.strip() or "1"
+    if key not in AVAILABLE_MODELS:
+        valid = ", ".join(AVAILABLE_MODELS.keys())
+        raise ValueError(f"Opción de modelo inválida '{choice}'. Opciones válidas: {valid}.")
+    return AVAILABLE_MODELS[key]
 
 
 def resolve_subject_folder(tema: str) -> str | None:

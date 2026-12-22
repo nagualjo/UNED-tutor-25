@@ -1,13 +1,14 @@
-"""CLI entry point orchestrating progressive (1+4) UNED +25 exam sessions."""
+"""CLI entry point orchestrating synchronous UNED +25 exam sessions."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
 
+from src.config import AVAILABLE_MODELS, resolve_model_choice
 from src.database import DEFAULT_DB_PATH, TutorDatabase
 from src.llm_client import NIMExamClient
-from src.progressive_loader import EmptyStudyMaterialError, ProgressiveExamGenerator
+from src.pdf_loader import load_pdfs
 from src.schemas import Question
 from src.scoring import evaluate_exam
 
@@ -63,6 +64,21 @@ def _ask_and_grade_question(
     return resp, False, mistake_line
 
 
+def _prompt_model() -> tuple[str, str]:
+    """Display the available NVIDIA NIM models and return (label, model_id)."""
+    print("Modelos disponibles:", flush=True)
+    for key, (label, model_id) in AVAILABLE_MODELS.items():
+        default_tag = " [por defecto]" if key == "1" else ""
+        print(f"  {key}) {label}{default_tag} -> {model_id}", flush=True)
+
+    while True:
+        raw_choice = input("Selecciona modelo [1-3, Enter = 1]: ")
+        try:
+            return resolve_model_choice(raw_choice)
+        except ValueError as exc:
+            print(f"⚠️ {exc}", flush=True)
+
+
 def _prompt_topic(prompt_text: str) -> str:
     """Prompt the user for a non-empty study topic, defaulting cleanly if blank."""
     topic = input(prompt_text).strip()
@@ -71,76 +87,64 @@ def _prompt_topic(prompt_text: str) -> str:
 
 def _run_round(
     client: NIMExamClient,
-    db: TutorDatabase,
-    db_path: Path,
+    texto: str,
     tema: str,
     ronda: int,
     preguntas_hechas: list[str],
+    num_preguntas: int = 5,
 ) -> tuple[list[tuple[Question, str, bool]], list[str], bool] | None:
-    """Execute one progressive 1+4 round and return answers, mistakes, and is_math flag."""
+    """Execute one synchronous exam round via generar_test and grade user answers."""
     print(
-        f"\n⚡ Generando Pregunta 1 de la ronda #{ronda} de '{tema}' "
-        "(contexto rápido 1200 chars; preguntas 2-5 se prepararán en paralelo)...\n",
+        f"\nGenerando examen #{ronda} de '{tema}' ({num_preguntas} pregunta(s))... "
+        "Espera unos segundos...\n",
         flush=True,
     )
 
     try:
-        with ProgressiveExamGenerator(
-            client=client,
+        preguntas, es_mate = client.generar_test(
+            contenido_estudio=texto,
             tema=tema,
             ronda=ronda,
             preguntas_previas=preguntas_hechas,
-            db=db,
-            db_path=db_path,
-        ) as generator:
-            primera_pregunta, es_mate = generator.fetch_first()
-            generator.start_background_batch(primera_pregunta)
-
-            letras_validas = "(A, B o C)" if es_mate else "(A, B, C o D)"
-            respuestas_ronda: list[tuple[Question, str, bool]] = []
-            fallos_registrados: list[str] = []
-
-            def _record_question(idx: int, question: Question) -> None:
-                preguntas_hechas.append(question.pregunta)
-                resp, ok, mistake = _ask_and_grade_question(
-                    idx=idx,
-                    item=question,
-                    tema=tema,
-                    ronda=ronda,
-                    letras_validas=letras_validas,
-                )
-                respuestas_ronda.append((question, resp, ok))
-                if mistake:
-                    fallos_registrados.append(mistake)
-
-            _record_question(1, primera_pregunta)
-
-            if not generator.is_background_ready():
-                print(
-                    "⏳ Finalizando preparación y auditoría de las preguntas 2-5...",
-                    flush=True,
-                )
-            for idx, item in enumerate(generator.get_remaining(), 2):
-                _record_question(idx, item)
-
-            return respuestas_ronda, fallos_registrados, es_mate
-    except EmptyStudyMaterialError:
-        return None
+            num_preguntas=num_preguntas,
+        )
     except Exception as exc:
         print(f"⚠️ Error al generar o leer el examen: {exc}", flush=True)
         return None
 
+    letras_validas = "(A, B o C)" if es_mate else "(A, B, C o D)"
+    respuestas_ronda: list[tuple[Question, str, bool]] = []
+    fallos_registrados: list[str] = []
 
-def run_exam() -> None:
-    """Run the interactive UNED +25 CLI training loop with 1+4 progressive loading."""
+    for idx, item in enumerate(preguntas, 1):
+        preguntas_hechas.append(item.pregunta)
+        resp, ok, mistake = _ask_and_grade_question(
+            idx=idx,
+            item=item,
+            tema=tema,
+            ronda=ronda,
+            letras_validas=letras_validas,
+        )
+        respuestas_ronda.append((item, resp, ok))
+        if mistake:
+            fallos_registrados.append(mistake)
+
+    return respuestas_ronda, fallos_registrados, es_mate
+
+
+def run_exam(num_preguntas: int = 5) -> None:
+    """Run the interactive UNED +25 CLI training loop synchronously."""
     print(
         "=== TUTOR DE ACCESO UNED +25 "
-        "(v2.0-beta - Carga Progresiva 1+4, SymPy & SQLite) ===\n",
+        "(v2.0-beta - Multi-Modelo, SymPy, Auditor Ciego & SQLite FTS5) ===\n",
         flush=True,
     )
 
+    model_label, model_id = _prompt_model()
+    print(f"\n🤖 Modelo activo: {model_label} ({model_id})\n", flush=True)
+
     try:
-        client = NIMExamClient()
+        client = NIMExamClient(model=model_id)
     except ValueError as exc:
         print(f"❌ Error de configuración: {exc}", flush=True)
         return
@@ -159,14 +163,18 @@ def run_exam() -> None:
     db_path = project_root / DEFAULT_DB_PATH
 
     with TutorDatabase(db_path=db_path) as db:
+        texto = load_pdfs(tema=tema, db=db)
+        if not texto.strip():
+            return
+
         while True:
             round_output = _run_round(
                 client=client,
-                db=db,
-                db_path=db_path,
+                texto=texto,
                 tema=tema,
                 ronda=ronda,
                 preguntas_hechas=preguntas_hechas,
+                num_preguntas=num_preguntas,
             )
             if round_output is None:
                 break
@@ -218,6 +226,9 @@ def run_exam() -> None:
             elif continuar == "c":
                 tema = _prompt_topic("Escribe el nuevo tema a practicar: ")
                 ronda = 1
+                texto = load_pdfs(tema=tema, db=db)
+                if not texto.strip():
+                    break
             else:
                 print("\n" + "=" * 60)
                 print(

@@ -237,3 +237,71 @@ class TestSelfCorrectionLoop:
         assert mock_openai.chat.completions.create.call_count == 2
         assert questions[0].verified is False
         assert questions[0].verification_method == "unverified"
+
+    def test_correction_prompt_includes_exact_schema_keys(self) -> None:
+        from src.llm_client import build_correction_prompt
+
+        failed_q = Question(
+            pregunta="Calcula det([[1, 2], [3, 4]]).",
+            opciones=["A) 10", "B) -2", "C) 2"],
+            explicacion="Error inicial.",
+            correcta="A",
+            sympy_expr="Matrix([[1, 2], [3, 4]]).det()",
+        )
+        prompt = build_correction_prompt(
+            tema="Matrices",
+            es_mate=True,
+            failed_items=[(2, failed_q, "-2")],
+        )
+        assert "- Enunciado:" not in prompt
+        assert '"pregunta":' in prompt
+        assert '"opciones":' in prompt
+        assert '"explicacion":' in prompt
+        assert '"correcta":' in prompt
+        assert '"sympy_expr":' in prompt
+
+    def test_preserves_valid_questions_if_correction_schema_fails(self) -> None:
+        initial_payload = [
+            {
+                "pregunta": "Calcula det([[2, 0], [0, 3]]).",
+                "opciones": ["A) 6", "B) 5", "C) 1"],
+                "explicacion": "2 * 3 = 6.",
+                "correcta": "A",
+                "sympy_expr": "Matrix([[2, 0], [0, 3]]).det()",
+            },
+            {
+                "pregunta": "Calcula det([[2, 1], [4, 3]]).",
+                "opciones": ["A) 99", "B) 5", "C) -2"],
+                "explicacion": "Incorrecta inicial.",
+                "correcta": "A",
+                "sympy_expr": "Matrix([[2, 1], [4, 3]]).det()",
+            },
+        ]
+        malformed_correction = [
+            {
+                "enunciado": "Para la matriz [[2, 1], [4, 3]]...",
+                "opciones": ["A) 2", "B) 5", "C) -2"],
+                "explicacion": "Clave equivocada 'enunciado'.",
+                "correcta": "A",
+                "sympy_expr": "Matrix([[2, 1], [4, 3]]).det()",
+            }
+        ]
+        mock_openai = MagicMock()
+        mock_openai.chat.completions.create.side_effect = [
+            self._mock_response(initial_payload),
+            self._mock_response(malformed_correction),
+        ]
+
+        client = NIMExamClient(client=mock_openai)
+        questions, _ = client.generate_test(
+            "Apuntes",
+            tema="Matrices",
+            max_retries=1,
+            enable_blind_audit=False,
+        )
+
+        assert len(questions) == 2
+        assert questions[0].verified is True
+        assert questions[0].verification_method == "sympy"
+        assert questions[1].verified is False
+        assert questions[1].verification_method == "unverified"

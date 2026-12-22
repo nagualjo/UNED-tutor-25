@@ -119,7 +119,7 @@ class TestThinkBlockAndPydanticParser:
 
         assert es_mate is True
         assert len(questions) == 1
-        assert REQUEST_TIMEOUT == 75.0
+        assert REQUEST_TIMEOUT == 180.0
         assert OPENAI_MAX_RETRIES == 0
         assert MAX_STUDY_CHARS == 8000
         call_kwargs = mock_openai.chat.completions.create.call_args.kwargs

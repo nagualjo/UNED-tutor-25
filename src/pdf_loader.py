@@ -142,22 +142,13 @@ def _resolve_db_path(root_path: Path, db_path: str | Path | None) -> str | Path:
     return DEFAULT_DB_PATH
 
 
-def _default_top_k_for_budget(max_chars: int) -> int:
-    """Select adaptive chunk count: top-1 for <=1200 chars, top-3 for <=3500 chars."""
-    if max_chars <= 1200:
-        return 1
-    if max_chars <= 3500:
-        return 3
-    return 25
-
-
 def load_pdfs(
     tema: str | None = None,
     base_dir: str | Path = DEFAULT_APUNTES_DIR,
     db: TutorDatabase | None = None,
     db_path: str | Path | None = None,
     max_chars: int = 3500,
-    top_k: int | None = None,
+    top_k: int = 25,
     verbose: bool = True,
 ) -> str:
     """Ensure PDFs are SHA-256 indexed in SQLite and return top-K BM25 chunks for `tema`."""
@@ -174,7 +165,6 @@ def load_pdfs(
             print(f"No hay archivos PDF en la carpeta '{base_dir}'.", flush=True)
         return ""
 
-    effective_top_k = top_k if top_k is not None else _default_top_k_for_budget(max_chars)
     owns_db = db is None
     active_db = db if db is not None else TutorDatabase(db_path=_resolve_db_path(root_path, db_path))
     try:
@@ -184,7 +174,7 @@ def load_pdfs(
             topic=tema or "",
             subject=subject,
             max_chars=max_chars,
-            top_k=effective_top_k,
+            top_k=top_k,
         )
     finally:
         if owns_db:
